@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0f4c81">
+<title>渠道客户拜访雷达 · 演示版</title>
+<style>
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#f4f6f9;color:#1c2733;margin:0}
+header{background:linear-gradient(135deg,#0f4c81,#0b3a63);color:#fff;padding:20px 16px}
+header h1{font-size:20px;margin:0}header p{font-size:12.5px;opacity:.85}
+.badge{display:inline-block;background:rgba(255,255,255,.18);border-radius:999px;padding:2px 10px;font-size:11.5px}
+main{max-width:960px;margin:0 auto;padding:14px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.stat{background:#fff;border:1px solid #e3e9f0;border-radius:12px;padding:12px;text-align:center}
+.stat b{font-size:22px;color:#0f4c81;display:block}.stat span{font-size:12px;color:#6b7a89}
+.toolbar{background:#fff;border:1px solid #e3e9f0;border-radius:12px;padding:12px;margin-bottom:14px}
+.search{width:100%;padding:10px;border:1px solid #e3e9f0;border-radius:9px;font-size:15px;box-sizing:border-box}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:11px}
+.chip{border:1px solid #e3e9f0;background:#fff;border-radius:999px;padding:6px 14px;cursor:pointer}
+.chip.active{background:#0f4c81;color:#fff;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.card{background:#fff;border:1px solid #e3e9f0;border-radius:12px;padding:14px}
+.tag{font-size:12px;background:#eef3f8;color:#0f4c81;border-radius:6px;padding:3px 8px;margin-right:6px}
+.row{display:flex;justify-content:space-between;margin-top:12px;padding-top:11px;border-top:1px dashed #e3e9f0;font-size:13px}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:5px}
+footer{text-align:center;color:#6b7a89;font-size:12px;padding:20px}
+</style>
+</head>
+<body>
+<header><h1>📡 渠道客户拜访雷达</h1><p>按区域快速定位客户，掌握拜访进度与跟进状态</p><span class="badge">演示版 · 全部为虚构数据</span></header>
+<main>
+<section class="stats" id="stats"></section>
+<section class="toolbar"><input class="search" id="search" type="search" placeholder="搜索公司名 / 行业 / 区域…"><div class="chips" id="chips"></div></section>
+<p id="count"></p><section class="grid" id="grid"></section>
+</main>
+<footer>Customer Radar Demo — 本页所有公司均为虚构，仅用于功能演示。单文件 PWA，支持离线访问。</footer>
+<script>
+// Demo data: all companies below are fictional.
+const CUSTOMERS=[
+{name:"示例华南电子有限公司",region:"华南",industry:"消费电子",status:"done",last:"2026-11-18"},
+{name:"演示深圳智能硬件公司",region:"华南",industry:"智能硬件",status:"plan",last:"2026-10-26"},
+{name:"虚构广州汽车电子厂",region:"华南",industry:"汽车电子",status:"over",last:"2026-08-14"},
+{name:"样例东莞电源科技有限公司",region:"华南",industry:"电源模块",status:"done",last:"2026-11-30"},
+{name:"示例佛山家电制造公司",region:"华南",industry:"家用电器",status:"new",last:null},
+{name:"演示中山照明电子公司",region:"华南",industry:"LED照明",status:"plan",last:"2026-11-05"},
+{name:"虚构上海半导体设计公司",region:"华东",industry:"芯片设计",status:"done",last:"2026-12-02"},
+{name:"样例苏州工业控制公司",region:"华东",industry:"工业控制",status:"done",last:"2026-11-21"},
+{name:"示例杭州物联网科技有限公司",region:"华东",industry:"物联网",status:"plan",last:"2026-10-30"},
+{name:"演示南京通信设备公司",region:"华东",industry:"通信设备",status:"over",last:"2026-09-08"},
+{name:"虚构宁波电机驱动公司",region:"华东",industry:"电机驱动",status:"new",last:null},
+{name:"样例合肥新能源电子公司",region:"华东",industry:"新能源",status:"done",last:"2026-11-12"},
+{name:"示例北京仪器仪表公司",region:"华北",industry:"仪器仪表",status:"plan",last:"2026-11-09"},
+{name:"演示天津汽车零部件公司",region:"华北",industry:"汽车电子",status:"done",last:"2026-11-25"},
+{name:"虚构青岛海洋电子公司",region:"华北",industry:"海洋装备",status:"over",last:"2026-08-29"},
+{name:"样例石家庄电力设备公司",region:"华北",industry:"电力设备",status:"new",last:null},
+{name:"示例成都电子信息公司",region:"西南",industry:"消费电子",status:"done",last:"2026-12-05"},
+{name:"演示重庆智能制造公司",region:"西南",industry:"智能制造",status:"plan",last:"2026-11-02"},
+{name:"虚构昆明光电科技有限公司",region:"西南",industry:"光电显示",status:"done",last:"2026-11-16"},
+{name:"样例贵阳大数据硬件公司",region:"西南",industry:"服务器",status:"new",last:null},
+{name:"示例武汉光通信公司",region:"华中",industry:"光通信",status:"done",last:"2026-11-28"},
+{name:"演示长沙工程机械电子公司",region:"华中",industry:"工程机械",status:"plan",last:"2026-10-19"},
+{name:"虚构郑州传感器科技有限公司",region:"华中",industry:"传感器",status:"over",last:"2026-09-15"},
+{name:"样例西安航空电子公司",region:"西北",industry:"航空电子",status:"done",last:"2026-11-07"}];
+const STATUS={done:{label:"已拜访",color:"#1e9e62"},plan:{label:"计划中",color:"#e08a00"},over:{label:"待跟进",color:"#d64545"},new:{label:"新客户",color:"#8a97a5"}};
+let activeRegion="全部";const $=id=>document.getElementById(id);
+function renderStats(){const n=s=>CUSTOMERS.filter(c=>c.status===s).length;$("stats").innerHTML=[[CUSTOMERS.length,"客户总数"],[n("done"),"已拜访"],[n("plan"),"计划中"],[n("over"),"待跟进"]].map(([v,l])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("");}
+function renderChips(){const regions=["全部",...new Set(CUSTOMERS.map(c=>c.region))];$("chips").innerHTML=regions.map(r=>`<button class="chip${r===activeRegion?" active":""}" data-r="${r}">${r}</button>`).join("");document.querySelectorAll(".chip").forEach(b=>b.addEventListener("click",()=>{activeRegion=b.dataset.r;renderChips();renderList();}));}
+function renderList(){const kw=$("search").value.trim().toLowerCase();const list=CUSTOMERS.filter(c=>(activeRegion==="全部"||c.region===activeRegion)&&(!kw||(c.name+c.region+c.industry).toLowerCase().includes(kw)));$("count").textContent=`共 ${list.length} 家客户`;$("grid").innerHTML=list.map(c=>{const s=STATUS[c.status];return `<article class="card"><h3>${c.name}</h3><span class="tag">📍 ${c.region}</span><span class="tag">${c.industry}</span><div class="row"><span style="color:${s.color};font-weight:600"><span class="dot" style="background:${s.color}"></span>${s.label}</span><span>${c.last?"上次拜访 "+c.last:"尚未拜访"}</span></div></article>`;}).join("");}
+$("search").addEventListener("input",renderList);renderStats();renderChips();renderList();
+if("serviceWorker" in navigator){navigator.serviceWorker.register("./sw.js").catch(()=>{});}
+</script>
+</body>
+</html>
